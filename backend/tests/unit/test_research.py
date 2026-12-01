@@ -177,3 +177,22 @@ def test_reasoning_blob_source_is_none_for_an_unresearched_theme() -> None:
     assert blob["theme_source_url"] is None
     # and a post with no theme at all must not blow up
     assert pipeline._reasoning_blob(_spec(None), [], [], "img", "u", None)["theme_source_url"] is None
+
+
+def test_the_researcher_sees_trends_then_what_not_to_repeat_then_demand() -> None:
+    req = pipeline._ResearchRequest(
+        trigger="cron",
+        week_start=WEEK,
+        trends="TRENDS-FILE",
+        recent="- De hele dag zitten | hook: 8 uur zitten?",
+        demand="DEMAND-LINES",
+    )
+    msg = pipeline._research_message(req)
+    assert msg.index("TRENDS-FILE") < msg.index("8 uur zitten?") < msg.index("DEMAND-LINES")
+    assert "do NOT return these topics again" in msg
+    assert msg.endswith(pipeline._RESEARCH_MESSAGE)
+
+
+def test_without_trends_or_history_the_message_is_unchanged() -> None:
+    req = pipeline._ResearchRequest(trigger="cron", week_start=WEEK)
+    assert pipeline._research_message(req) == pipeline._RESEARCH_MESSAGE

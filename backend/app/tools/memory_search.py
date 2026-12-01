@@ -8,13 +8,17 @@ memory later. The query embedding is paid, so this is @meter-wrapped.
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from uuid import UUID
 
 from pydantic import BaseModel
 
 from app.db.connection import get_pool
 from app.db.models import PostVersion
-from app.db.repositories.post_versions import search_by_reasoning
+from app.db.repositories.post_versions import (
+    current_versions_between,
+    search_by_reasoning,
+)
 from app.genai_client import MODEL_EMBED, embed
 from app.meter import MeteredResult, MeterRequest, meter, pricing
 
@@ -71,3 +75,22 @@ async def memory_search(req: MemorySearchRequest) -> MemorySearchResult:
         cost_eur=pricing.embedding_cost(MODEL_EMBED, tokens),
         versions=[_project(v) for v in versions],
     )
+
+
+class RecentByDateRequest(BaseModel):
+    week_start: date
+    weeks: int = 4
+
+
+async def recent_by_date(req: RecentByDateRequest) -> list[RecentPost]:
+    """The live posts of the `weeks` weeks before `req.week_start`, newest first.
+
+    Free (a plain SQL read, no embedding), so no `@meter`. This is the variety memory
+    the researcher and the generator must not repeat: the semantic search above
+    returns the six most *similar* posts from all time, which kept missing last
+    week's topic.
+    """
+    since = req.week_start - timedelta(weeks=req.weeks)
+    async with get_pool().acquire() as conn:
+        versions = await current_versions_between(conn, since, req.week_start)
+    return [_project(v) for v in versions]

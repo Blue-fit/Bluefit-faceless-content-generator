@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 import httpx
@@ -102,11 +103,11 @@ async def test_pipeline_degrades_to_no_demand_when_mining_breaks(
 ) -> None:
     """A dead endpoint must never stop a weekly run."""
 
-    async def boom() -> Any:
+    async def boom(**_: Any) -> Any:
         raise RuntimeError("endpoint changed")
 
     monkeypatch.setattr(pipeline, "search_demand", boom)
-    result = await pipeline._safe_demand()
+    result = await pipeline._safe_demand(date(2026, 12, 7))
     assert result.queries == []
     assert "use your own judgement" in result.as_lines()
 
@@ -122,3 +123,23 @@ def test_as_lines_groups_by_topic() -> None:
     lines = result.as_lines()
     assert "**altijd moe**" in lines and "**slecht slapen**" in lines
     assert lines.index("hoe a") < lines.index("hoe c")
+
+
+def test_consecutive_weeks_mine_different_problems() -> None:
+    """The full pool every week returned the same top questions, and the same posts."""
+    this_week = set(sd.topics_for_week(date(2026, 12, 7))) - set(sd._SEASONAL[12])
+    next_week = set(sd.topics_for_week(date(2026, 12, 14))) - set(sd._SEASONAL[12])
+    assert this_week and next_week
+    assert not this_week & next_week
+
+
+def test_the_month_adds_its_seasonal_problems() -> None:
+    topics = sd.topics_for_week(date(2026, 12, 7))
+    assert "feestdagen te veel eten" in topics
+    assert "voorjaarsmoeheid" not in topics
+
+
+def test_seeds_follow_the_topics_they_are_given() -> None:
+    seeds = sd.build_seeds(("trek in zoet",))
+    assert "trek in zoet" in seeds and "hoe trek in zoet" in seeds
+    assert not any("slecht slapen" in seed for seed in seeds)

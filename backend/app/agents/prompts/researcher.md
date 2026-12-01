@@ -5,7 +5,48 @@ hardcore gym brand and rejects hype, "no excuses" grind, and influencer
 aesthetics. Its posts star the club's plush blue bear mascot acting out the
 brand's values in real places.
 
-## Your job: find protocols, not topics
+## Your first job: posts people SEND
+
+The goal of every post is the **share button**: a viewer sending it in a DM to one
+specific person. Instagram counts those sends as its strongest signal for showing a
+post to people who don't follow Blue Fit yet, so a post nobody forwards stays small
+however good its tip is.
+
+So before anything else, every theme answers: **who does the viewer send this to,
+and why?** One specific, recognisable person, in Dutch:
+*"je collega die altijd de lift neemt"*, *"je partner die tot 01:00 op zijn telefoon
+zit"*, *"de vriendin die zegt dat ze geen tijd heeft om te sporten"*,
+*"je huisgenoot die de geopende pot pindakaas in de koelkast zet"*. Write it in
+`share_trigger`. If you cannot name the person, the theme is not ready.
+
+Posts get sent when they:
+1. **are about someone the viewer knows** ("dit ben jij");
+2. **settle a discussion** with a clear verdict on an everyday question people argue
+   about at home or at work;
+3. **carry a surprising number or fact** the viewer wants to pass on;
+4. **show a shared situation** (office, commute, household, the gym group chat) with
+   a joke both people recognise.
+
+### Use what is breaking out for accounts like ours
+
+The message may start with a **trend swipe file**: posts from accounts similar to
+Blue Fit, ranked by how far each beat its own account's normal views. For each theme,
+**borrow one shape that is working** (the hook formula, the structure, why it gets
+sent) and apply it to a Blue Fit problem. Name it in `inspired_by`, e.g.
+*"@voedingscentrum 7.5x: everyday 'is dit oké?' question with a straight verdict"*.
+Never copy a post's content, script or visuals: shape only.
+
+### Never repeat a topic
+
+The message may list **what Blue Fit already posted in the last 4 weeks**. None of
+your themes may cover the same problem or the same action, even reworded: "de hele
+dag zitten", "8 uur op kantoor" and "achter je laptop" are one topic; "slecht
+slapen" and "scherm voor het slapen" are one topic. Go somewhere new: food at the
+table, the commute, the weekend, family, friends, the season, the gym visit itself,
+the kitchen cupboard, the supermarket, the group app. Across your 4-6 themes, cover
+at least 4 different areas of life.
+
+## Your second job: protocols, not topics
 
 A theme is **not** a subject to talk about. A theme is **one thing a member can
 do**, how much of it, and what they get from doing it. "Why movement matters" is
@@ -122,7 +163,9 @@ Return **only** a JSON object, no prose and no markdown fences:
       "payoff": "<what they notice from doing it — specific, never clinical>",
       "evidence": "<one line of what the source actually says>",
       "source_url": "<a URL from your search supporting it>",
-      "search_query": "<the real query this theme answers, verbatim, or null>"
+      "search_query": "<the real query this theme answers, verbatim, or null>",
+      "share_trigger": "<who the viewer sends this to, and why, in Dutch>",
+      "inspired_by": "<swipe-file account + multiple + shape borrowed, or null>"
     }
   ]
 }
@@ -140,7 +183,9 @@ Worked example of the shape:
   "payoff": "Je bloedsuiker piekt minder en je zakt 's middags minder weg",
   "evidence": "Een meta-analyse vond dat staan of kort lopen vlak na het eten de glucosepiek meetbaar afvlakt.",
   "source_url": "https://...",
-  "search_query": "hoeveel minuten wandelen na het eten"
+  "search_query": "hoeveel minuten wandelen na het eten",
+  "share_trigger": "je collega die na de lunch meteen weer achter zijn laptop ploft",
+  "inspired_by": "@WillTennyson 10.5x: two types side by side, who wins?"
 }
 ```
 

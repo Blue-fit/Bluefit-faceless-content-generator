@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections.abc import Sequence
+from datetime import date
 
 import httpx
 import structlog
@@ -50,7 +52,40 @@ _TOPICS: tuple[str, ...] = (
     "conditie opbouwen",
     "fit blijven als je ouder wordt",
     "gezond eten volhouden",
+    "trek in zoet",
+    "te veel snaaien",
+    "te weinig water drinken",
+    "snel buiten adem",
+    "geen zin om te bewegen",
+    "de hele dag achter een scherm",
+    "laat op de avond eten",
+    "ontbijt overslaan",
+    "te veel koffie",
+    "moe na het eten",
+    "spierpijn na het sporten",
+    "samen sporten",
+    "meer stappen per dag",
+    "stijve rug",
 )
+# Seasonal problems, by month, mined on top of the weekly rotation. Without them
+# December asked the same questions as June.
+_SEASONAL: dict[int, tuple[str, ...]] = {
+    1: ("goede voornemens volhouden", "weer beginnen na de feestdagen", "winterdip"),
+    2: ("winterdip", "donkere dagen"),
+    3: ("voorjaarsmoeheid",),
+    4: ("voorjaarsmoeheid",),
+    5: ("buiten sporten",),
+    6: ("sporten als het warm is",),
+    7: ("fit blijven op vakantie", "sporten als het warm is"),
+    8: ("fit blijven op vakantie",),
+    9: ("weer in je ritme na de vakantie",),
+    10: ("donkere dagen", "herfst moe"),
+    11: ("donkere dagen", "winterdip"),
+    12: ("feestdagen te veel eten", "donkere dagen", "winterdip"),
+}
+# Topics mined per week. The full pool every week returned the same top questions
+# (tired, sleep, sitting) and the same posts followed; a rotating slice changes them.
+_WEEKLY_TOPICS = 7
 # Question words put the mining where the audience's curiosity is.
 # "hoeveel" and "hoe lang" pull back dose-shaped demand ("hoeveel minuten wandelen
 # na het eten"), which is what a theme needs to become a protocol rather than an
@@ -103,16 +138,30 @@ class SearchDemandResult(BaseModel):
         return "\n".join(blocks)
 
 
-def _seed_pairs() -> list[tuple[str, str]]:
+def topics_for_week(week_start: date) -> tuple[str, ...]:
+    """This week's slice of the topic pool, plus the month's seasonal problems.
+
+    The slice moves by `_WEEKLY_TOPICS` each ISO week, so the whole pool comes round
+    every few weeks and no two consecutive weeks mine the same everyday problems.
+    """
+    week = week_start.isocalendar().week
+    start = (week * _WEEKLY_TOPICS) % len(_TOPICS)
+    rotated = _TOPICS[start:] + _TOPICS[:start]
+    seasonal = _SEASONAL.get(week_start.month, ())
+    picked = list(seasonal) + [t for t in rotated[:_WEEKLY_TOPICS] if t not in seasonal]
+    return tuple(picked)
+
+
+def _seed_pairs(topics: Sequence[str] = _TOPICS) -> list[tuple[str, str]]:
     """(topic, seed) pairs so every suggestion can be traced back to its topic."""
-    pairs = [(topic, topic) for topic in _TOPICS]
-    pairs += [(topic, f"{prefix} {topic}") for topic in _TOPICS for prefix in _PREFIXES]
+    pairs = [(topic, topic) for topic in topics]
+    pairs += [(topic, f"{prefix} {topic}") for topic in topics for prefix in _PREFIXES]
     return pairs
 
 
-def build_seeds() -> list[str]:
+def build_seeds(topics: Sequence[str] = _TOPICS) -> list[str]:
     """The flat seed list (national, no city terms)."""
-    return [seed for _, seed in _seed_pairs()]
+    return [seed for _, seed in _seed_pairs(topics)]
 
 
 async def _suggest(client: httpx.AsyncClient, seed: str) -> list[str]:
@@ -138,7 +187,9 @@ def _keep(suggestion: str, seeds: set[str]) -> bool:
     return not any(bad in text for bad in _BLOCK)
 
 
-async def search_demand(limit: int = 40) -> SearchDemandResult:
+async def search_demand(
+    limit: int = 40, topics: Sequence[str] = _TOPICS
+) -> SearchDemandResult:
     """Mine real queries per topic, balanced so every topic is represented.
 
     Autocomplete gives no volumes, and nearly every suggestion appears under a single
@@ -146,9 +197,9 @@ async def search_demand(limit: int = 40) -> SearchDemandResult:
     the list. Instead each topic is ranked internally (questions first: a question
     makes a better hook than a noun phrase) and the topics are then interleaved.
     """
-    pairs = _seed_pairs()
+    pairs = _seed_pairs(topics)
     semaphore = asyncio.Semaphore(_CONCURRENCY)
-    lowered = {seed.lower() for _, seed in pairs} | {t.lower() for t in _TOPICS}
+    lowered = {seed.lower() for _, seed in pairs} | {t.lower() for t in topics}
 
     async def one(client: httpx.AsyncClient, seed: str) -> list[str]:
         async with semaphore:
@@ -158,7 +209,7 @@ async def search_demand(limit: int = 40) -> SearchDemandResult:
         results = await asyncio.gather(*(one(client, seed) for _, seed in pairs))
 
     # topic -> query -> how many of that topic's seeds surfaced it
-    per_topic: dict[str, dict[str, int]] = {topic: {} for topic in _TOPICS}
+    per_topic: dict[str, dict[str, int]] = {topic: {} for topic in topics}
     for (topic, _seed), suggestions in zip(pairs, results, strict=True):
         for raw in suggestions:
             text = raw.strip().lower()
@@ -183,7 +234,7 @@ async def search_demand(limit: int = 40) -> SearchDemandResult:
     picked: list[DemandQuery] = []
     depth = max((len(v) for v in ranked.values()), default=0)
     for rank in range(depth):
-        for topic in _TOPICS:
+        for topic in topics:
             if len(picked) >= limit:
                 break
             if rank < len(ranked[topic]):

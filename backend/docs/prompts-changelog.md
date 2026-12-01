@@ -1,5 +1,21 @@
 # Prompts changelog
 
+## 2026-11-30 - posts built for the share button, no repeated topics, one fixed bear
+Client feedback: "de verkeerde beer", the same topics every week, nothing new.
+- `agents/prompts/researcher.md` - new first job: every theme names who the viewer
+  SENDS it to (`share_trigger`) and the breakout shape it borrows from the monthly
+  trend swipe file (`inspired_by`, `assets/trends/swipe.md`). Hard rule against topics
+  posted in the last 4 weeks, reworded or not; 4+ areas of life per brief. Four
+  November weeks had repeated "de hele dag zitten" three times and sleep twice.
+- `agents/prompts/generator.md` - "Built for the share button": the post is that
+  person's moment and the caption closes with a send prompt aimed at them. Bluey's
+  appearance is never described; it acts with eyes, mouth and body, never eyebrows.
+- `agents/prompts/style_block.md` - the design is pinned feature by feature to the
+  club's own mascot (bright sky blue all over, no belly patch, white muzzle with the
+  nose-to-mouth line, small bead eyes, no eyebrows). The 3D renders had drifted to a
+  pale bear with a grey muzzle, eyebrows and a belly patch. A fixed 3D reference
+  sheet (`assets/mascot/00-3d-sheet.jpg`) now leads the reference images.
+
 ## 2026-11-10 - stronger hooks (decisions/012)
 - `agents/prompts/generator.md` - "The on-screen line" now requires the five things the
   ig-viral outliers' hooks shared: ≤8 words (counted), something concrete (number,

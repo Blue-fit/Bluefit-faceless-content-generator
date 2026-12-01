@@ -34,6 +34,7 @@ from app.agents.mascot import mascot_refs_version
 from app.agents.render import render_base
 from app.agents.researcher import build_researcher
 from app.agents.schemas import SCHEMA_VERSION, GeneratorOutput, PostSpec, TrendBrief
+from app.agents.trends import load_swipe
 from app.db.connection import get_pool
 from app.db.repositories.brand_chunks import count_chunks
 from app.db.repositories.post_versions import get_version, insert_version
@@ -50,9 +51,15 @@ from app.genai_client import MODEL_EMBED, MODEL_FLASH, MODEL_PRO, embed
 from app.meter import MeteredResult, MeterRequest, meter, pricing
 from app.storage import AssetUploader
 from app.tools.brand_rag import BrandRagRequest, brand_rag
-from app.tools.memory_search import MemorySearchRequest, RecentPost, memory_search
+from app.tools.memory_search import (
+    MemorySearchRequest,
+    RecentByDateRequest,
+    RecentPost,
+    memory_search,
+    recent_by_date,
+)
 from app.tools.overlay_hook import overlay_hook
-from app.tools.search_demand import SearchDemandResult, search_demand
+from app.tools.search_demand import SearchDemandResult, search_demand, topics_for_week
 
 logger = structlog.get_logger(__name__)
 
@@ -83,6 +90,18 @@ _DEMAND_HEADING = (
     "Power-9 value speaks to it, and build the theme around the SOLUTION Blue Fit can\n"
     "offer. Skip anything medical, about another gym, or otherwise off-brand.\n\n"
 )
+_TRENDS_HEADING = (
+    "## What is breaking out for accounts like Blue Fit (the trend swipe file)\n"
+    "Posts ranked by how far they beat their own account's normal views. Borrow the\n"
+    "SHAPE that is working and that people SEND to someone, applied to a Blue Fit\n"
+    "problem. Never copy a post's content. Name the shape in `inspired_by`.\n\n"
+)
+_RECENT_HEADING = (
+    "## Already posted in the last 4 weeks: do NOT return these topics again\n"
+    "Not the same problem, not the same action, not a reworded version of either\n"
+    "(e.g. 'de hele dag zitten' and '8 uur op kantoor' are the SAME topic). Find\n"
+    "something the audience has not seen from us yet.\n"
+)
 # Google returns citations as short-lived redirects through this host; they 404
 # within hours, so they must be resolved to the real article NOW, at generation
 # time, or the stored provenance is worthless.
@@ -93,6 +112,8 @@ _RESOLVE_TIMEOUT = 10.0
 class _ResearchRequest(MeterRequest):
     week_start: date
     demand: str = ""
+    trends: str = ""  # the monthly swipe file
+    recent: str = ""  # topics already posted in the last weeks
 
 
 class _ResearchResult(MeteredResult):
@@ -301,7 +322,7 @@ def _post_action_violations(out: GeneratorOutput) -> list[str]:
     return problems
 
 
-async def _safe_demand() -> SearchDemandResult:
+async def _safe_demand(week_start: date) -> SearchDemandResult:
     """Mine search demand, degrading to nothing if the endpoint misbehaves.
 
     `suggestqueries` is undocumented and free; it must never be able to stop a
@@ -309,7 +330,7 @@ async def _safe_demand() -> SearchDemandResult:
     as they did before keyword mining existed.
     """
     try:
-        return await search_demand()
+        return await search_demand(topics=topics_for_week(week_start))
     except Exception as exc:  # noqa: BLE001 — never fatal
         logger.warning("pipeline.search_demand_failed", error=str(exc)[:160])
         return SearchDemandResult(queries=[])
@@ -360,6 +381,28 @@ async def _enforce_actionable_themes(
     )
 
 
+def _research_message(req: _ResearchRequest) -> str:
+    """Trends first (what to borrow), then what not to repeat, then real demand."""
+    parts: list[str] = []
+    if req.trends:
+        parts.append(f"{_TRENDS_HEADING}{req.trends}")
+    if req.recent:
+        parts.append(f"{_RECENT_HEADING}{req.recent}")
+    if req.demand:
+        parts.append(f"{_DEMAND_HEADING}{req.demand}")
+    parts.append(_RESEARCH_MESSAGE)
+    return "\n\n".join(parts)
+
+
+def _recent_topics_block(recent: list[RecentPost]) -> str:
+    """One line per recent post: its theme and hook, which is how a topic shows."""
+    lines = []
+    for p in recent:
+        hook = (p.hook or "").splitlines()[0] if p.hook else ""
+        lines.append(f"- {p.theme or '(no theme)'} | hook: {hook}")
+    return "\n".join(lines)
+
+
 @meter("research")
 async def _research(req: _ResearchRequest) -> _ResearchResult:
     """Run the researcher and validate its brief, repairing once if malformed.
@@ -372,11 +415,7 @@ async def _research(req: _ResearchRequest) -> _ResearchResult:
     text is passed through (the generator can usually still use it) and the failure
     is logged loudly. A missing week of posts would be worse than a loose brief.
     """
-    message = (
-        f"{_DEMAND_HEADING}{req.demand}\n\n{_RESEARCH_MESSAGE}"
-        if req.demand
-        else _RESEARCH_MESSAGE
-    )
+    message = _research_message(req)
     run = await _run_agent(build_researcher(), message, f"wk-{req.week_start}-r")
     in_tokens, out_tokens = run.input_tokens, run.output_tokens
     brief = _parse_brief(run.text, req.week_start)
@@ -388,8 +427,8 @@ async def _research(req: _ResearchRequest) -> _ResearchResult:
             f"{message}\n\n## CORRECTION\nYour previous reply was not valid "
             "JSON in the required shape. Return ONLY the JSON object described in your "
             'instructions — keys "themes" -> a list of {title, summary, why_relevant, '
-            'action, dose, payoff, evidence, source_url} — with no prose and no '
-            "markdown fences.",
+            'action, dose, payoff, evidence, source_url, share_trigger, inspired_by} — with no prose '
+            "and no markdown fences.",
             f"wk-{req.week_start}-r2",
         )
         in_tokens += repair.input_tokens
@@ -570,6 +609,8 @@ def _themes_block(brief: TrendBrief | None, raw: str) -> str:
             f"- PAYOFF: {t.payoff}\n"
             f"- WHY IT WORKS: {t.evidence}\n"
             f"- FITS: {t.why_relevant}\n"
+            f"- SEND TO: {t.share_trigger or '(not given: decide who gets this sent)'}\n"
+            f"- BORROWED SHAPE: {t.inspired_by or '(none)'}\n"
             f"- SOURCE: {t.source_url}"
         )
     return "\n\n".join(blocks)
@@ -876,11 +917,18 @@ async def run_weekly(week_start: date, *, uploader: AssetUploader) -> WeekResult
 
     logger.info("pipeline.start", week_start=str(week_start), week_id=str(week.id))
 
-    # 1. what people are really searching (free, fail-soft), then research
-    demand = await _safe_demand()
+    # 1. what is breaking out for similar accounts (monthly file), what we already
+    # posted (by date, free), what people are really searching (free, fail-soft),
+    # then research
+    dated = await recent_by_date(RecentByDateRequest(week_start=week_start))
+    demand = await _safe_demand(week_start)
     research = await _research(
         _ResearchRequest(
-            trigger="cron", week_start=week_start, demand=demand.as_lines()
+            trigger="cron",
+            week_start=week_start,
+            demand=demand.as_lines(),
+            trends=load_swipe(),
+            recent=_recent_topics_block(dated),
         )
     )
     themes = _themes_block(research.brief, research.raw)
@@ -904,6 +952,9 @@ async def run_weekly(week_start: date, *, uploader: AssetUploader) -> WeekResult
     recent = await memory_search(
         MemorySearchRequest(query=query, limit=6, trigger="cron")
     )
+    # The last 4 weeks by date always, plus whatever older post is closest in topic.
+    seen = {p.version_id for p in dated}
+    recent_posts = dated + [p for p in recent.versions if p.version_id not in seen]
     async with pool.acquire() as conn:
         rules = await get_active_rules(conn)
         forbidden = await _last_week_values(conn, week_start)
@@ -916,7 +967,7 @@ async def run_weekly(week_start: date, *, uploader: AssetUploader) -> WeekResult
         themes,
         brand.chunks,
         [r.text for r in rules],
-        recent.versions,
+        recent_posts,
         forbidden,
         demand.as_lines(),
     )
@@ -927,7 +978,7 @@ async def run_weekly(week_start: date, *, uploader: AssetUploader) -> WeekResult
     out = GeneratorOutput.model_validate_json(_strip(generated.text))
     out, value_retry_cost = await _enforce_value_rules(out, forbidden, message, week_start)
     out, scene_retry_cost = await _enforce_scene_variety(
-        out, _recent_scene_families(recent.versions), message, week_start
+        out, _recent_scene_families(recent_posts), message, week_start
     )
     total += value_retry_cost + scene_retry_cost
 

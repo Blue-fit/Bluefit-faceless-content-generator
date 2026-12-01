@@ -1,8 +1,9 @@
 """The Blue Fit mascot reference photos — the character every post is built around.
 
-The photos live in `backend/assets/mascot/` (committed, pre-resized to ~1024 px).
-They are handed to Nano Banana as reference images so the generated mascot is
-*this* plush costume, not a generic blue bear; the video then animates the
+The images live in `backend/assets/mascot/` (committed, pre-resized to ~1024 px):
+`00-3d-sheet.jpg`, a fixed 3D character sheet of the club's bear (decisions/012), leads,
+followed by photos of the real costume. They are handed to Nano Banana as reference
+images so the generated mascot is *this* bear every week, not a generic blue bear; the video then animates the
 resulting still (see `app.agents.render`). Loaded once per process, like the
 brand font in `tools/overlay_hook.py`.
 """

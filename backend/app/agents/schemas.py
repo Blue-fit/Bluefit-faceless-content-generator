@@ -70,6 +70,21 @@ class TrendTheme(BaseModel):
         default=None,
         description="The real search query this theme answers, verbatim (if any).",
     )
+    share_trigger: str | None = Field(
+        default=None,
+        description=(
+            "Who the viewer sends this post to, and why, in Dutch ('je collega die "
+            "altijd de lift neemt'). A DM send is Instagram's strongest reach signal, "
+            "so a theme nobody would forward to a specific person is a weak theme."
+        ),
+    )
+    inspired_by: str | None = Field(
+        default=None,
+        description=(
+            "The breakout post from the trend swipe file this theme borrows its shape "
+            "from (account + the formula), or null. Shape only, never the content."
+        ),
+    )
 
 
 class TrendBrief(BaseModel):

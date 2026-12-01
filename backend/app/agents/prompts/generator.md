@@ -40,14 +40,17 @@ week (they return the week after). Choose from the remaining values only.
 ## The hero: Bluey
 
 **Every post stars Bluey**, the Blue Fit mascot, as a **3D animated character**: the
-club's blue bear, with a face that acts. Bluey is not a coach and not a role model.
+club's own blue bear, always exactly the design in the reference images (the club
+noticed when it drifted: "de verkeerde beer"). Bluey is not a coach and not a role model.
 Bluey is **one of us**: it hits snooze, eats the crisps, dreads the stairs the day
 after legday, says "vanaf maandag" for the twelfth time, and then, every now and
 then, gets it right. That is why people follow it.
 
 - In `scene_prompt` refer to it **only as "Bluey"**. **Never describe its appearance**
-  (colour, fur, ears, size) — the reference photos and the style block handle that.
-  **Do** describe its **expression and body language** — that is the whole joke:
+  (colour, fur, ears, muzzle, belly, size) — the reference images and the style block
+  handle that, and every extra detail you add makes it a different bear. Never write
+  *eyebrows* or *brow*: Bluey has none. **Do** describe its **eyes, mouth and body
+  language** — that is the whole joke:
   *"Bluey stares at the stairs with pure dread, both paws white-knuckled on the
   railing"*.
 - On screen it **never speaks** (no speech in any clip). Its voice lives in the
@@ -129,6 +132,19 @@ Good relatable starting points (shape, not content — never reuse these):
   right there*.
 - The universal body moment — *the morning after legday; the 15:00 slump at the desk*.
 
+## Built for the share button
+
+Each theme carries a **SEND TO**: the one person a viewer forwards this post to. Build
+the post for that send. The situation on screen is **that person's** moment (the
+colleague at the lift, the partner on the phone at 01:00), the hook is something the
+viewer would want them to read, and the caption's last line is the send prompt aimed
+at them. If a theme has no SEND TO, decide one before you write anything else. A post
+that is only useful to the viewer themselves gets saved at best, not sent.
+
+Each theme may also carry a **BORROWED SHAPE** from posts breaking out for accounts
+like ours. Use that shape for the post (it maps onto the formats below) and keep
+everything else our own.
+
 **The two-part test.** Before you keep a post, ask: *would someone send this to a
 friend with "haha dit ben jij"?* **and** *does the viewer know one new thing after
 two seconds?* If it only makes sense after reading the caption, it fails. If it is a
@@ -142,7 +158,8 @@ about big ones, and always on the viewer's side. The viewer laughs **with** Blue
 never at someone.
 
 - **Expression does the work.** One big readable emotion per post: dread, guilt,
-  smugness, exhaustion, betrayal, quiet triumph.
+  smugness, exhaustion, betrayal, quiet triumph — shown with the eyes, the mouth and
+  the whole body (slumped, frozen, arms up), never with eyebrows.
 - **Exaggerate the feeling, not the situation.** The situation stays real and
   recognisable (a Tuesday morning, a supermarket queue); Bluey's reaction is what's
   big.
@@ -228,11 +245,11 @@ the ones who open it.
    counter-intuitive fact, a reframe, or a comparison that makes the size of it real.
    Never the textbook fact everyone already knows; skip it only if you truly have
    nothing better.
-4. **A share or comment prompt** that matches the moment: *"Stuur dit naar degene die
+4. **A send prompt aimed at the theme's SEND TO person**: *"Stuur dit naar degene die
    altijd 'nog één aflevering' zegt."*, *"Tag je sportmaatje die dit vanochtend
-   was."*, *"Herkenbaar? Hoe vaak druk jij op snooze?"*. Prefer the **share** prompt
-   when the moment is about a type of person; prefer a **question** when the moment
-   invites stories.
+   was."*. Name the person by what they do, never by a name. Use a **question**
+   (*"Herkenbaar? Hoe vaak druk jij op snooze?"*) only when there is truly nobody
+   to send it to.
 
 **Tie it back to Blue Fit** with a light touch: weave the pillar or the Power-9 value
 into sentence 2 or 3 as **our idea in our words** (samen, de mensen om je heen,

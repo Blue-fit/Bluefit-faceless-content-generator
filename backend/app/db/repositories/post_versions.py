@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
 import asyncpg
@@ -119,3 +119,26 @@ async def recent_edit_instructions(
         limit,
     )
     return [r["edit_instruction"] for r in rows]
+
+
+async def current_versions_between(
+    conn: asyncpg.Connection, since: date, before: date
+) -> list[PostVersion]:
+    """The live version of every post in weeks starting in [since, before), newest first.
+
+    Variety memory by date. A semantic search over the whole history kept missing the
+    weeks just before, so the same topic ran three Mondays in a row.
+    """
+    rows = await conn.fetch(
+        """
+        SELECT v.*
+        FROM posts p
+        JOIN weeks w ON w.id = p.week_id
+        JOIN post_versions v ON v.id = p.current_version_id
+        WHERE w.week_start >= $1 AND w.week_start < $2
+        ORDER BY w.week_start DESC, p.created_at
+        """,
+        since,
+        before,
+    )
+    return [_row_to_version(r) for r in rows]

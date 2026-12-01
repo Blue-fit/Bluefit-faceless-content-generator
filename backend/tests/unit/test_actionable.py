@@ -144,6 +144,16 @@ def test_the_themes_block_puts_the_protocol_in_front_of_the_generator() -> None:
     assert "https://example.nl/walk" in block
 
 
+def test_the_themes_block_names_who_the_post_gets_sent_to() -> None:
+    theme = _theme(
+        share_trigger="je collega die na de lunch meteen weer gaat zitten",
+        inspired_by="@WillTennyson 10.5x: two types side by side",
+    )
+    block = _themes_block(TrendBrief(week_start=WEEK, themes=[theme]), raw="{}")
+    assert "- SEND TO: je collega die na de lunch meteen weer gaat zitten" in block
+    assert "- BORROWED SHAPE: @WillTennyson 10.5x" in block
+
+
 def test_an_unvalidated_brief_falls_back_to_the_raw_text() -> None:
     """A loose brief still runs the week — it must not arrive empty."""
     assert _themes_block(None, raw="```json\n{\"themes\": []}\n```") == '{"themes": []}'
